@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+- Fixed: the reminder came late for a boss whose fight the game names differently from the boss
+  (Kirtonos the Herald, whose fight is just "Kirtonos"): it only came up once the loot window was
+  open. A shortened name now counts as the listed boss, so the reminder is up when the boss dies.
+  The same for a fight spelled a little differently ("Ras Frostwhisperer" for Ras Frostwhisper).
+
 ## 0.2.2
 - The reminder now knows which bosses hold a Real: the 79 on Forever's own list. A boss that is not
   one of them (Quartermaster Zigris, for one) no longer brings the reminder up at all.

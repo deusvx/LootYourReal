@@ -176,6 +176,17 @@ assert(not A.frame.shown)
 -- a name the game gives the fight instead of the boss still reminds
 ev("ENCOUNTER_END", 449, "Balnazzar", 1, 10, 1) tick(0.5) assert(A.frame.shown, "Balnazzar is Dathrohan's fight")
 A.frame.away.scripts.OnClick(A.frame.away)
+-- a fight named by the boss's first name only (seen in game: "Kirtonos" for Kirtonos the Herald) reminds at once
+advance(5)
+ev("ENCOUNTER_END", 451, "Kirtonos", 1, 10, 1) tick(0.5) assert(A.frame.shown and #A.pending == 1, "a shortened name is still the listed boss")
+A.frame.away.scripts.OnClick(A.frame.away)
+ev("ENCOUNTER_END", 452, "Gandling", 1, 10, 1) tick(0.5) assert(A.frame.shown, "the last word of the name too")
+A.frame.away.scripts.OnClick(A.frame.away)
+ev("ENCOUNTER_END", 454, "Ras Frostwhisperer", 1, 10, 1) tick(0.5) assert(A.frame.shown, "spelled a little differently (seen in game)")
+A.frame.away.scripts.OnClick(A.frame.away)
+ev("ENCOUNTER_END", 455, "Lord Somebody", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "a title in common is not a name in common")
+ev("ENCOUNTER_END", 456, "Black Guard Swordsmith", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "black is not Blackbreath")
+ev("ENCOUNTER_END", 453, "The", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "a scrap of a name is nobody")
 -- SHOULD THE LIST MISS ONE: its Real in the loot window brings the reminder up, and the boss is learned
 advance(5)
 ev("ENCOUNTER_END", 777, "Somebody New", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "not on the list")

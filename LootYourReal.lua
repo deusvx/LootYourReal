@@ -20,7 +20,7 @@ LootYourReal = LYR
 local REAL_ITEM = 226404 -- Tarnished Undermine Real
 local REAL_NAME = "Tarnished Undermine Real"
 -- the dungeons, by the game's number for each; the two new ones by name (their numbers are learned)
-local DUNGEONS = {[230] = true, [229] = true, [429] = true, [289] = true, [329] = true, [109] = true}
+local DUNGEONS = {[230] = true, [229] = true, [429] = true, [289] = true, [329] = true, [109] = true, [2974] = true, [3001] = true}
 local DUNGEON_NAMES = {["Shaper's Terrace"] = true, ["The Shaper's Terrace"] = true, ["Blackmaw Hold"] = true}
 -- The bosses that hold a Real on Forever (the game's own database, 79 of them), plus a few names the
 -- game may give the fight instead of the boss. In the dungeons above, a boss that is not here gets no
@@ -51,7 +51,10 @@ local BOSSES = {
 	["Varrox Bleakhoof"] = true, ["Vectus"] = true, ["Venomridge"] = true, ["War Master Voone"] = true,
 	["Warchief Rend Blackhand"] = true, ["Withermaw"] = true, ["Zevrim Thornhoof"] = true,
 	["Balnazzar"] = true, ["Avatar of Hakkar"] = true, ["Wardens of the Dream"] = true,
-	["Morphaz and Hazzas"] = true, ["Dreamscythe and Weaver"] = true,
+	["Morphaz and Hazzas"] = true, ["Dreamscythe and Weaver"] = true, ["Lord Aurius Rivendare"] = true,
+	-- (the game's own table of fights, checked against this list: these two are the only fights in the
+	-- watched dungeons whose name is not the boss's own)
+	["Kirtonos"] = true, ["Ras Frostwhisperer"] = true,
 }
 local LEARN_WITHIN = 600
 local ICON = "Interface\\Icons\\INV_Misc_Coin_17"
@@ -282,12 +285,53 @@ local function BossKey(id, name)
 	return nil
 end
 
+-- Is this fight's name one of the listed bosses? The game does not always give the fight the boss's
+-- full name (seen: the fight "Kirtonos" for Kirtonos the Herald, so the reminder came only once the
+-- Real showed in the loot window). So a name also counts when its words are a run of words inside a
+-- listed name, or the other way round. Nor does it always spell it the same (seen: the fight
+-- "Ras Frostwhisperer" for Ras Frostwhisper), so one telling word in common is enough too: a word of
+-- six letters or more that is not a title, where one spelling begins with the other and is at most
+-- three letters longer ("black" is not Blackbreath).
+local TITLES = {}
+for w in ("ambassador archivist baron baroness cannon master doctor elder shaman emperor general golem grand " ..
+	"crusader highlord instructor lorekeeper magister magistrate mother overlord postmaster prince pyroguard " ..
+	"shade shadow hunter warchief unbound spirit matriarch blackmaw wardens dream avatar quartermaster " ..
+	"captain commander guard guardian chief high priest priestess darkmaster"):gmatch("%a+") do TITLES[w] = true end
+local bossWords, bossTelling
+local function Words(name)
+	return " " .. name:lower():gsub("[^%w' ]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "") .. " "
+end
+local function OnList(name)
+	if BOSSES[name] or db.extra[name] then return true end
+	if #name < 5 then return false end
+	if not bossWords then
+		bossWords = {}
+		bossTelling = {}
+		for boss in pairs(BOSSES) do
+			bossWords[#bossWords + 1] = Words(boss)
+			for w in Words(boss):gmatch("[%w']+") do if #w >= 5 and not TITLES[w] then bossTelling[#bossTelling + 1] = w end end
+		end
+	end
+	local mine = Words(name)
+	for _, theirs in ipairs(bossWords) do
+		if theirs:find(mine, 1, true) or mine:find(theirs, 1, true) then return true end
+	end
+	for w in mine:gmatch("[%w']+") do
+		if #w >= 5 and not TITLES[w] then
+			for _, t in ipairs(bossTelling) do
+				if #w >= 6 and #t >= 6 and math.abs(#w - #t) <= 3 and (w:sub(1, #t) == t or t:sub(1, #w) == w) then return true end
+			end
+		end
+	end
+	return false
+end
+
 local unlisted -- the last boss that got no reminder for not being on the list: {name, at}
 local function Killed(id, name)
 	if not db or not InRealDungeon() then return end
 	local key = BossKey(id, name)
 	local shown = (type(name) == "string" and not Hidden(name)) and name or "a boss"
-	if shown ~= "a boss" and not BOSSES[shown] and not db.extra[shown] and InListedDungeon() then
+	if shown ~= "a boss" and not OnList(shown) and InListedDungeon() then
 		if not unlisted or unlisted.name ~= shown then Log("killed " .. shown .. ": not a boss with a Real") end
 		unlisted = {name = shown, at = GetTime()}
 		return
