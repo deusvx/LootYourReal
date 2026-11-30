@@ -116,7 +116,7 @@ reals = SECRET ev("BAG_UPDATE_DELAYED") tick(1) assert(A.frame.shown, "a hidden 
 reals = 8 ev("BAG_UPDATE_DELAYED") tick(1) assert(not A.frame.shown)
 
 -- ON FOREVER THE REAL IS A CURRENCY: it never shows in your bags. Taking it from the loot window is the loot...
-ev("ENCOUNTER_END", 281, "Gyth", 1, 10, 1) tick(0.5) assert(A.frame.shown)
+ev("ENCOUNTER_END", 281, "Golem Lord Argelmach", 1, 10, 1) tick(0.5) assert(A.frame.shown)
 loot = {{"Some Sword", nil, "|Hitem:123|h[Some Sword]|h"}, {"Tarnished Undermine Real", 3350, "|Hcurrency:3350|h[Tarnished Undermine Real]|h"}}
 ev("LOOT_OPENED") tick(0.2)
 assert(LootYourRealDB.currency == 3350, "the Real's currency number should be learned from the loot window")
@@ -141,32 +141,56 @@ ev("ENCOUNTER_END", 284, "Urok Doomhowl", 1, 10, 1) tick(0.5) assert(A.frame.sho
 currencies[1].quantity = 14 ev("BAG_UPDATE_DELAYED") tick(1) assert(not A.frame.shown, "the currency count going up")
 advance(5)
 -- RIGHT-CLICK: put away for today; it reminds again tomorrow
-ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5)
+ev("ENCOUNTER_END", 285, "War Master Voone", 1, 10, 1) tick(0.5)
 A.frame.away.scripts.OnClick(A.frame.away) assert(not A.frame.shown and not LootYourRealDB.skip.e285, "a plain right-click only puts it away")
-ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "not again today")
-advance(3700) ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(A.frame.shown, "but again tomorrow")
+ev("ENCOUNTER_END", 285, "War Master Voone", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "not again today")
+advance(3700) ev("ENCOUNTER_END", 285, "War Master Voone", 1, 10, 1) tick(0.5) assert(A.frame.shown, "but again tomorrow")
 A.frame.away.scripts.OnClick(A.frame.away)
 currencies = {} LootYourRealDB.currency = nil ev("PLAYER_ENTERING_WORLD")
 
 -- A BOSS WITH NO REAL: its own corpse is opened and there is none in it: the reminder goes by itself
 advance(90000)
-ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(A.frame.shown)
+ev("ENCOUNTER_END", 287, "Highlord Omokk", 1, 10, 1) tick(0.5) assert(A.frame.shown)
 loot = {{"Plans: Annihilator", nil, "|Hitem:1|h[Plans: Annihilator]|h"}}
 target, targetDead = "Blackhand Veteran", true ev("LOOT_OPENED") tick(0.2)
 assert(A.frame.shown, "another corpse without a Real says nothing about the boss")
-target, targetDead = "Quartermaster Zigris", false ev("LOOT_OPENED") tick(0.2)
+target, targetDead = "Highlord Omokk", false ev("LOOT_OPENED") tick(0.2)
 assert(A.frame.shown, "a living namesake is not the corpse")
 target = SECRET targetDead = true ev("LOOT_OPENED") tick(0.2)
 assert(A.frame.shown, "a hidden name changes nothing")
-target, targetDead = "Quartermaster Zigris", true ev("LOOT_READY") ev("LOOT_OPENED") tick(0.2)
+target, targetDead = "Highlord Omokk", true ev("LOOT_READY") ev("LOOT_OPENED") tick(0.2)
 assert(not A.frame.shown and #A.pending == 0, "the boss's own corpse has no Real: the reminder goes")
-ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "and not again today")
+ev("ENCOUNTER_END", 287, "Highlord Omokk", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "and not again today")
 -- its corpse with the Real in it: the reminder stays until the Real is taken
 ev("ENCOUNTER_END", 286, "Halycon", 1, 10, 1) tick(0.5)
 loot = {{"Ironweave Bracers", nil, "x"}, {"Tarnished Undermine Real", 3350, "|Hcurrency:3350|h[Tarnished Undermine Real]|h"}}
 target = "Halycon" ev("LOOT_OPENED") tick(0.2) assert(A.frame.shown, "the Real is there: keep reminding")
 ev("LOOT_SLOT_CLEARED", 2) tick(0.5) assert(not A.frame.shown)
 target, targetDead, loot = nil, false, {} LootYourRealDB.currency = nil advance(5)
+
+-- THE LIST: a boss that holds no Real on Forever brings no reminder at all
+ev("ENCOUNTER_END", 272, "Quartermaster Zigris", 1, 10, 1) ev("BOSS_KILL", 272, "Quartermaster Zigris") tick(0.5)
+assert(not A.frame.shown and #A.pending == 0, "Zigris is not on the list: no reminder")
+loot = {{"Plans: Annihilator", nil, "x"}} target, targetDead = "Quartermaster Zigris", true ev("LOOT_OPENED") tick(0.2)
+assert(not A.frame.shown)
+-- a name the game gives the fight instead of the boss still reminds
+ev("ENCOUNTER_END", 449, "Balnazzar", 1, 10, 1) tick(0.5) assert(A.frame.shown, "Balnazzar is Dathrohan's fight")
+A.frame.away.scripts.OnClick(A.frame.away)
+-- SHOULD THE LIST MISS ONE: its Real in the loot window brings the reminder up, and the boss is learned
+advance(5)
+ev("ENCOUNTER_END", 777, "Somebody New", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "not on the list")
+loot = {{"Tarnished Undermine Real", 3350, "|Hcurrency:3350|h[Tarnished Undermine Real]|h"}}
+target, targetDead = "Somebody New", true ev("LOOT_OPENED") ev("LOOT_READY") tick(0.2)
+assert(A.frame.shown and #A.pending == 1 and A.frame.boss.text == "Somebody New", "a Real in the window: remind now")
+ev("LOOT_SLOT_CLEARED", 1) tick(0.5)
+assert(not A.frame.shown and LootYourRealDB.extra["Somebody New"] == true, "taken, and the boss is remembered")
+advance(5) ev("ENCOUNTER_END", 777, "Somebody New", 1, 10, 1) tick(0.5) assert(A.frame.shown, "it reminds from now on")
+A.frame.away.scripts.OnClick(A.frame.away)
+target, targetDead, loot = nil, false, {} LootYourRealDB.currency = nil advance(5)
+-- Sunken Temple is one of the dungeons
+local was = inst inst = 109
+ev("ENCOUNTER_END", 488, "Jammal'an the Prophet", 1, 10, 1) tick(0.5) assert(A.frame.shown, "Sunken Temple")
+A.frame.away.scripts.OnClick(A.frame.away) inst = was
 
 -- leaving the dungeon with one waiting: cleared
 ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown)
@@ -183,7 +207,7 @@ ev("ENCOUNTER_END", 91, "Cookie", 1, 5, 1) tick(0.5) assert(A.frame.shown, "and 
 reals = 10 ev("BAG_UPDATE_DELAYED") tick(1)
 -- the two new dungeons are known by name
 instKind, inst, instName = "party", 99999, "Blackmaw Hold"
-ev("ENCOUNTER_END", 500, "Somebody", 1, 5, 1) tick(0.5) assert(A.frame.shown, "Blackmaw Hold by its name")
+ev("ENCOUNTER_END", 500, "Withermaw", 1, 5, 1) tick(0.5) assert(A.frame.shown, "Blackmaw Hold by its name")
 reals = 11 ev("BAG_UPDATE_DELAYED") tick(1) assert(not A.frame.shown)
 
 -- /lyr
@@ -194,7 +218,7 @@ A.frame.scripts.OnDragStop(A.frame) assert(LootYourRealDB.point[3] == 10)
 SlashCmdList.LOOTYOURREAL("move") assert(not A.unlocked and not A.frame.shown)
 local s0 = sounds
 SlashCmdList.LOOTYOURREAL("sound") assert(LootYourRealDB.sound == false)
-ev("ENCOUNTER_END", 501, "Quiet One", 1, 5, 1) tick(0.5) assert(A.frame.shown and sounds == s0, "sound off: no sound")
+ev("ENCOUNTER_END", 501, "Varrox Bleakhoof", 1, 5, 1) tick(0.5) assert(A.frame.shown and sounds == s0, "sound off: no sound")
 SlashCmdList.LOOTYOURREAL("reset") assert(LootYourRealDB.point == nil and next(LootYourRealDB.skip) == nil)
 SlashCmdList.LOOTYOURREAL("help") assert(said[#said]:find("you carry 11 Reals"), said[#said])
 A.frame.away.scripts.OnClick(A.frame.away) tick(0.5) assert(not A.frame.shown)

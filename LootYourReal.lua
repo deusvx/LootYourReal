@@ -20,8 +20,40 @@ LootYourReal = LYR
 local REAL_ITEM = 226404 -- Tarnished Undermine Real
 local REAL_NAME = "Tarnished Undermine Real"
 -- the dungeons, by the game's number for each; the two new ones by name (their numbers are learned)
-local DUNGEONS = {[230] = true, [229] = true, [429] = true, [289] = true, [329] = true}
-local DUNGEON_NAMES = {["Shaper's Terrace"] = true, ["Blackmaw Hold"] = true}
+local DUNGEONS = {[230] = true, [229] = true, [429] = true, [289] = true, [329] = true, [109] = true}
+local DUNGEON_NAMES = {["Shaper's Terrace"] = true, ["The Shaper's Terrace"] = true, ["Blackmaw Hold"] = true}
+-- The bosses that hold a Real on Forever (the game's own database, 79 of them), plus a few names the
+-- game may give the fight instead of the boss. In the dungeons above, a boss that is not here gets no
+-- reminder (Quartermaster Zigris, for one). Should the list ever miss one, it is learned: see Looted.
+local BOSSES = {
+	["Alzzin the Wildshaper"] = true, ["Ambassador Flamelash"] = true, ["Archivist Galford"] = true,
+	["Atal'alarion"] = true, ["Bael'Gar"] = true, ["Baron Rivendare"] = true, ["Baroness Anastari"] = true,
+	["Blackmaw Behemoth"] = true, ["Bonesnout the Unbroken"] = true, ["Cannon Master Willey"] = true,
+	["Darkmaster Gandling"] = true, ["Direhorn Matriarch"] = true, ["Doctor Theolen Krastinov"] = true,
+	["Dreamscythe"] = true, ["Elder Shaman Bloodmane"] = true, ["Emperor Dagran Thaurissan"] = true,
+	["Ezra Grimm"] = true, ["Fineous Darkvire"] = true, ["General Angerforge"] = true,
+	["General Drakkisath"] = true, ["Gizrul the Slavener"] = true, ["Golem Lord Argelmach"] = true,
+	["Grand Crusader Dathrohan"] = true, ["Halycon"] = true, ["Highlord Omokk"] = true,
+	["Hurley Blackbreath"] = true, ["Hydrospawn"] = true, ["Illyanna Ravenoak"] = true, ["Immol'thar"] = true,
+	["Impaan the Imprisoner"] = true, ["Instructor Malicia"] = true, ["Jammal'an the Prophet"] = true,
+	["Jandice Barov"] = true, ["King Gordok"] = true, ["Kirtonos the Herald"] = true,
+	["Lady Illucia Barov"] = true, ["Lethtendris"] = true, ["Lord Alexei Barov"] = true,
+	["Lord Incendius"] = true, ["Lorekeeper Polkelt"] = true, ["Magister Kalendris"] = true,
+	["Magistrate Barthilas"] = true, ["Magmus"] = true, ["Maleki the Pallid"] = true,
+	["Malor the Zealous"] = true, ["Marduk Blackpool"] = true, ["Morphaz"] = true,
+	["Mother Smolderweb"] = true, ["Nanaya"] = true, ["Nerub'enkan"] = true, ["Overlord Wyrmthalak"] = true,
+	["Phalanx"] = true, ["Postmaster Malown"] = true, ["Prince Tortheldrin"] = true, ["Pusillin"] = true,
+	["Pyroguard Emberseer"] = true, ["Ramstein the Gorger"] = true, ["Ras Frostwhisper"] = true,
+	["Rattlegore"] = true, ["Shade of Eranikus"] = true, ["Shade of Hakkar"] = true,
+	["Shadow Hunter Vosh'gajin"] = true, ["Tendris Warpwood"] = true, ["The Beast"] = true,
+	["The Ravenian"] = true, ["The Unforgiven"] = true, ["Thunderhoof"] = true, ["Timmy the Cruel"] = true,
+	["Titanosaur"] = true, ["Tor'Rel"] = true, ["Unbound Spirit"] = true, ["Urok Doomhowl"] = true,
+	["Varrox Bleakhoof"] = true, ["Vectus"] = true, ["Venomridge"] = true, ["War Master Voone"] = true,
+	["Warchief Rend Blackhand"] = true, ["Withermaw"] = true, ["Zevrim Thornhoof"] = true,
+	["Balnazzar"] = true, ["Avatar of Hakkar"] = true, ["Wardens of the Dream"] = true,
+	["Morphaz and Hazzas"] = true, ["Dreamscythe and Weaver"] = true,
+}
+local LEARN_WITHIN = 600
 local ICON = "Interface\\Icons\\INV_Misc_Coin_17"
 local GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
 local SIZE = 64
@@ -51,6 +83,12 @@ local function Where()
 	if Hidden(id) or type(id) ~= "number" then id = nil end
 	if Hidden(name) or type(name) ~= "string" then name = nil end
 	return id, name
+end
+
+-- one of the dungeons the list was written for (not one learned later: there every boss reminds)
+local function InListedDungeon()
+	local id, name = Where()
+	return (id and DUNGEONS[id] or name and DUNGEON_NAMES[name]) and true or false
 end
 
 local function InRealDungeon()
@@ -244,10 +282,16 @@ local function BossKey(id, name)
 	return nil
 end
 
+local unlisted -- the last boss that got no reminder for not being on the list: {name, at}
 local function Killed(id, name)
 	if not db or not InRealDungeon() then return end
 	local key = BossKey(id, name)
 	local shown = (type(name) == "string" and not Hidden(name)) and name or "a boss"
+	if shown ~= "a boss" and not BOSSES[shown] and not db.extra[shown] and InListedDungeon() then
+		if not unlisted or unlisted.name ~= shown then Log("killed " .. shown .. ": not a boss with a Real") end
+		unlisted = {name = shown, at = GetTime()}
+		return
+	end
 	if key then
 		if db.skip[key] then Log("killed " .. shown .. ": told to skip it") return end
 		local till = db.looted[key]
@@ -281,6 +325,13 @@ local function Looted(how, byCount)
 		Log("a Real looted in dungeon " .. id .. ": remembered")
 	end
 	local done = table.remove(pending)
+	-- a Real with no listed boss waiting, shortly after a boss that is not on the list: the list
+	-- misses that one, so it is remembered and reminds from now on
+	if (not done or done.found) and unlisted and now - unlisted.at < LEARN_WITHIN then
+		db.extra[unlisted.name] = true
+		Log(unlisted.name .. " had a Real after all: remembered")
+		unlisted = nil
+	end
 	if done then
 		if done.key then db.looted[done.key] = ResetAt() end
 		Log("Real looted (" .. how .. "): " .. done.name .. " done, " .. #pending .. " waiting")
@@ -368,7 +419,16 @@ local function LootOpened()
 		end
 		seen[#seen + 1] = shown
 	end
-	if #pending == 0 then return end
+	if #pending == 0 then
+		-- a Real lying in the loot window with no reminder up (a boss the list does not know): remind now
+		if next(realSlots) ~= nil then
+			pending[1] = {name = CorpseName() or "in the loot window", at = GetTime(), found = true}
+			Log("a Real in the loot window with nothing waiting: reminder up (" .. table.concat(seen, ", ") .. ")")
+			Sound()
+			LYR.Refresh()
+		end
+		return
+	end
 	Log("loot window: " .. table.concat(seen, ", "))
 	if next(realSlots) == nil and n > 0 then NoRealHere() end
 end
@@ -422,6 +482,7 @@ function handlers.ADDON_LOADED(name)
 	db.log = db.log or {}
 	db.looted = db.looted or {}     -- boss -> the daily reset until which it is done
 	db.skip = db.skip or {}         -- boss -> true: you said it has none
+	db.extra = db.extra or {}       -- boss name -> true: not on the list, but it gave a Real
 	db.dungeons = db.dungeons or {} -- dungeons where a Real was looted
 	if db.sound == nil then db.sound = true end
 	LYR.db = db

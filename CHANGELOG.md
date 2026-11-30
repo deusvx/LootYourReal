@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+- The reminder now knows which bosses hold a Real: the 79 on Forever's own list. A boss that is not
+  one of them (Quartermaster Zigris, for one) no longer brings the reminder up at all.
+- Sunken Temple is watched too.
+- Should the list ever miss a boss, nothing is lost: a Real seen in a loot window brings the
+  reminder up on the spot, and that boss is remembered from then on.
+
 ## 0.2.1
 - A boss that turns out to have no Real no longer leaves the reminder up: when you open that boss's
   corpse and there is no Real in it, the reminder goes away by itself.

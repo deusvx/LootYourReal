@@ -16,12 +16,13 @@ never looted it.
 - **Several bosses:** if more than one Real is waiting, it names the latest and shows how many more.
 
 ## Where it works
-Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme, Shaper's Terrace and
-Blackmaw Hold. If you ever loot a Real in another dungeon, that dungeon is remembered and reminds
-you from then on.
+Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme, Sunken Temple, Shaper's
+Terrace and Blackmaw Hold. If you ever loot a Real in another dungeon, that dungeon is remembered and
+reminds you from then on.
 
-Not every boss in those dungeons drops a Real. When you open such a boss's corpse and there is no
-Real in it, the reminder goes away by itself. You can also send it away yourself:
+It knows the 79 bosses that hold a Real on Forever, so a boss without one stays quiet. If a listed
+boss has none for you this time, the reminder goes away by itself when you open its corpse. You can
+also send it away yourself:
 - **right-click** the small line under the reminder to put it away for today;
 - **shift + right-click** it to never be reminded about that boss again.
 

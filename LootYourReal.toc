@@ -2,7 +2,7 @@
 ## Title: Loot Your Real
 ## Notes: After a boss that drops a Tarnished Undermine Real dies, a glowing reminder sits in the middle of your screen until the Real is in your bags. /lyr
 ## Author: Tk Deadeye
-## Version: 0.2.1
+## Version: 0.2.2
 ## IconTexture: Interface\Icons\INV_Misc_Coin_17
 ## SavedVariables: LootYourRealDB
 ## X-Category: Dungeons & Raids
