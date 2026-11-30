@@ -303,6 +303,47 @@ local function IsReal(text)
 	return (text:find(REAL_NAME, 1, true) or text:find("item:" .. REAL_ITEM, 1, true)) and true or false
 end
 
+-- The corpse you have open: whose is it? (You right-click a corpse to loot it, which also targets it.)
+local function Readable(v) return type(v) == "string" and not Hidden(v) end
+local function CorpseName()
+	if type(UnitName) ~= "function" then return nil end
+	local ok, name = pcall(UnitName, "target")
+	if not ok or not Readable(name) then return nil end
+	local ok2, dead = pcall(UnitIsDead, "target")
+	if not ok2 or Hidden(dead) or not dead then return nil end
+	-- where the game tells both, the window's loot must come from that very corpse
+	if type(GetLootSourceInfo) == "function" and type(UnitGUID) == "function" then
+		local ok3, guid = pcall(UnitGUID, "target")
+		local ok4, source = pcall(GetLootSourceInfo, 1)
+		if ok3 and ok4 and Readable(guid) and Readable(source) and guid ~= source then
+			local mine = false
+			for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
+				local src = {pcall(GetLootSourceInfo, slot)}
+				for i = 2, #src, 2 do if Readable(src[i]) and src[i] == guid then mine = true end end
+			end
+			if not mine then return nil end
+		end
+	end
+	return name
+end
+
+-- A waiting boss's own corpse is open and there is no Real in it: it has none this time, so there is
+-- nothing to remind of (seen in the log: Quartermaster Zigris, opened five times, never a Real).
+local function NoRealHere()
+	local name = CorpseName()
+	if not name then return end
+	for i = #pending, 1, -1 do
+		local p = pending[i]
+		if p.name == name then
+			table.remove(pending, i)
+			if p.key then db.looted[p.key] = ResetAt() end
+			Log("no Real on " .. name .. "'s corpse: put away, " .. #pending .. " waiting")
+			LYR.Refresh()
+			return
+		end
+	end
+end
+
 -- The loot window: which of its slots hold a Real. Taking one of those is the loot.
 local realSlots = {}
 local function LootOpened()
@@ -327,7 +368,9 @@ local function LootOpened()
 		end
 		seen[#seen + 1] = shown
 	end
-	if #pending > 0 then Log("loot window: " .. table.concat(seen, ", ")) end
+	if #pending == 0 then return end
+	Log("loot window: " .. table.concat(seen, ", "))
+	if next(realSlots) == nil and n > 0 then NoRealHere() end
 end
 
 local recountAt

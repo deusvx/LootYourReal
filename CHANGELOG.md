@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- A boss that turns out to have no Real no longer leaves the reminder up: when you open that boss's
+  corpse and there is no Real in it, the reminder goes away by itself.
+
 ## 0.2.0
 - First public version.
 - After a boss that drops a Tarnished Undermine Real dies, a glowing reminder with the Real's own

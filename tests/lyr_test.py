@@ -48,6 +48,9 @@ C_DateAndTime = {GetSecondsUntilDailyReset = function() return 3600 end}
 shift = false
 function IsShiftKeyDown() return shift end
 loot = {}
+target, targetDead = nil, false
+function UnitName(u) assert(u == "target") return target end
+function UnitIsDead(u) return targetDead end
 function GetNumLootItems() return #loot end
 function GetLootSlotInfo(i) return "icon", loot[i][1], 1, loot[i][2] end
 function GetLootSlotLink(i) return loot[i][3] end
@@ -144,6 +147,26 @@ ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(not 
 advance(3700) ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(A.frame.shown, "but again tomorrow")
 A.frame.away.scripts.OnClick(A.frame.away)
 currencies = {} LootYourRealDB.currency = nil ev("PLAYER_ENTERING_WORLD")
+
+-- A BOSS WITH NO REAL: its own corpse is opened and there is none in it: the reminder goes by itself
+advance(90000)
+ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(A.frame.shown)
+loot = {{"Plans: Annihilator", nil, "|Hitem:1|h[Plans: Annihilator]|h"}}
+target, targetDead = "Blackhand Veteran", true ev("LOOT_OPENED") tick(0.2)
+assert(A.frame.shown, "another corpse without a Real says nothing about the boss")
+target, targetDead = "Quartermaster Zigris", false ev("LOOT_OPENED") tick(0.2)
+assert(A.frame.shown, "a living namesake is not the corpse")
+target = SECRET targetDead = true ev("LOOT_OPENED") tick(0.2)
+assert(A.frame.shown, "a hidden name changes nothing")
+target, targetDead = "Quartermaster Zigris", true ev("LOOT_READY") ev("LOOT_OPENED") tick(0.2)
+assert(not A.frame.shown and #A.pending == 0, "the boss's own corpse has no Real: the reminder goes")
+ev("ENCOUNTER_END", 285, "Quartermaster Zigris", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "and not again today")
+-- its corpse with the Real in it: the reminder stays until the Real is taken
+ev("ENCOUNTER_END", 286, "Halycon", 1, 10, 1) tick(0.5)
+loot = {{"Ironweave Bracers", nil, "x"}, {"Tarnished Undermine Real", 3350, "|Hcurrency:3350|h[Tarnished Undermine Real]|h"}}
+target = "Halycon" ev("LOOT_OPENED") tick(0.2) assert(A.frame.shown, "the Real is there: keep reminding")
+ev("LOOT_SLOT_CLEARED", 2) tick(0.5) assert(not A.frame.shown)
+target, targetDead, loot = nil, false, {} LootYourRealDB.currency = nil advance(5)
 
 -- leaving the dungeon with one waiting: cleared
 ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown)

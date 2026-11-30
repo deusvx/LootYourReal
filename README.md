@@ -20,7 +20,8 @@ Blackrock Depths, Blackrock Spire, Dire Maul, Scholomance, Stratholme, Shaper's 
 Blackmaw Hold. If you ever loot a Real in another dungeon, that dungeon is remembered and reminds
 you from then on.
 
-Not every boss in those dungeons drops a Real. If the reminder comes up for one that has none:
+Not every boss in those dungeons drops a Real. When you open such a boss's corpse and there is no
+Real in it, the reminder goes away by itself. You can also send it away yourself:
 - **right-click** the small line under the reminder to put it away for today;
 - **shift + right-click** it to never be reminded about that boss again.
 
