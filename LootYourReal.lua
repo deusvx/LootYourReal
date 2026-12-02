@@ -64,6 +64,7 @@ local LOG_MAX = 200
 local RECOUNT_AFTER = 0.3
 
 local db
+local looted -- this character's bosses done today: boss -> the daily reset until which it is done
 local pending = {}   -- bosses whose Real is waiting: {key, name, at}, oldest first
 local carried        -- how many Reals you carried at the last count (nil = not counted yet)
 local testUntil
@@ -338,9 +339,12 @@ local function Killed(id, name)
 	end
 	if key then
 		if db.skip[key] then Log("killed " .. shown .. ": told to skip it") return end
-		local till = db.looted[key]
-		if type(till) == "number" and time() < till then Log("killed " .. shown .. ": already looted today") return end
 		for _, p in ipairs(pending) do if p.key == key then return end end -- (the game says a kill twice)
+		local till = looted[key]
+		if type(till) == "number" and time() < till then Log("killed " .. shown .. ": already killed today, no Real this time") return end
+		-- One Real a boss a day for each character: the boss counts as done for today from this kill on,
+		-- so killing it again today brings no reminder, whether or not the Real was picked up.
+		looted[key] = ResetAt()
 	end
 	pending[#pending + 1] = {key = key, name = shown, at = GetTime()}
 	Log("killed " .. shown .. ": reminder up (" .. #pending .. " waiting)")
@@ -377,7 +381,7 @@ local function Looted(how, byCount)
 		unlisted = nil
 	end
 	if done then
-		if done.key then db.looted[done.key] = ResetAt() end
+		if done.key then looted[done.key] = ResetAt() end
 		Log("Real looted (" .. how .. "): " .. done.name .. " done, " .. #pending .. " waiting")
 	else
 		Log("Real looted (" .. how .. "), nothing was waiting")
@@ -431,7 +435,7 @@ local function NoRealHere()
 		local p = pending[i]
 		if p.name == name then
 			table.remove(pending, i)
-			if p.key then db.looted[p.key] = ResetAt() end
+			if p.key then looted[p.key] = ResetAt() end
 			Log("no Real on " .. name .. "'s corpse: put away, " .. #pending .. " waiting")
 			LYR.Refresh()
 			return
@@ -502,7 +506,7 @@ frame.away:SetScript("OnClick", function()
 		Log("skipped for good by hand: " .. done.name)
 		Say(done.name .. ": I won't remind you about this boss again. /lyr reset brings it back.")
 	else
-		if done.key then db.looted[done.key] = ResetAt() end
+		if done.key then looted[done.key] = ResetAt() end
 		Log("put away by hand: " .. done.name)
 	end
 	LYR.Refresh()
@@ -524,7 +528,21 @@ function handlers.ADDON_LOADED(name)
 	LootYourRealDB = LootYourRealDB or {}
 	db = LootYourRealDB
 	db.log = db.log or {}
-	db.looted = db.looted or {}     -- boss -> the daily reset until which it is done
+	-- boss -> the daily reset until which it is done, kept PER CHARACTER: each character gets one Real
+	-- a boss a day. (It was one list for the whole account: what was in it goes to this character.)
+	db.chars = db.chars or {}
+	local who = "?"
+	do
+		local ok, name = pcall(UnitName, "player")
+		local ok2, realm = pcall(GetRealmName)
+		if ok and type(name) == "string" and not Hidden(name) then
+			who = name .. "-" .. ((ok2 and type(realm) == "string" and not Hidden(realm)) and realm or "?")
+		end
+	end
+	db.chars[who] = db.chars[who] or db.looted or {}
+	db.looted = nil
+	looted = db.chars[who]
+	LYR.looted = looted
 	db.skip = db.skip or {}         -- boss -> true: you said it has none
 	db.extra = db.extra or {}       -- boss name -> true: not on the list, but it gave a Real
 	db.dungeons = db.dungeons or {} -- dungeons where a Real was looted

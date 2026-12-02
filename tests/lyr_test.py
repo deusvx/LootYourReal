@@ -49,7 +49,9 @@ shift = false
 function IsShiftKeyDown() return shift end
 loot = {}
 target, targetDead = nil, false
-function UnitName(u) assert(u == "target") return target end
+player = "Tester"
+function UnitName(u) if u == "player" then return player end assert(u == "target") return target end
+function GetRealmName() return "Realm" end
 function UnitIsDead(u) return targetDead end
 function GetNumLootItems() return #loot end
 function GetLootSlotInfo(i) return "icon", loot[i][1], 1, loot[i][2] end
@@ -207,6 +209,23 @@ A.frame.away.scripts.OnClick(A.frame.away) inst = was
 ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown)
 instKind, inst, instName = "none", 0, "Burning Steppes" ev("PLAYER_ENTERING_WORLD") tick(0.5)
 assert(not A.frame.shown and #A.pending == 0, "out of the dungeon nothing is waiting")
+
+-- ONE REAL A BOSS A DAY FOR EACH CHARACTER: the same boss again today brings nothing, looted or not
+instKind, inst, instName = "party", 229, "Blackrock Spire"
+ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) ev("BOSS_KILL", 280, "General Drakkisath") tick(0.5)
+assert(not A.frame.shown and #A.pending == 0, "killed once today already: no reminder the second time")
+-- another character of yours has its own day
+player = "Alt" ev("ADDON_LOADED", "LootYourReal")
+ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown, "another character is still reminded")
+A.frame.away.scripts.OnClick(A.frame.away) tick(0.5)
+player = "Tester" ev("ADDON_LOADED", "LootYourReal")
+ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "back on the first one: still done today")
+assert(LootYourRealDB.looted == nil and LootYourRealDB.chars["Tester-Realm"] and LootYourRealDB.chars["Alt-Realm"], "kept per character")
+-- after the daily reset it reminds again
+advance(3700)
+ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown, "a new day: reminded again")
+A.frame.away.scripts.OnClick(A.frame.away) tick(0.5)
+instKind, inst, instName = "none", 0, "Burning Steppes" ev("PLAYER_ENTERING_WORLD") tick(0.5)
 
 -- a dungeon without Reals: no reminder
 instKind, inst, instName = "party", 36, "Deadmines"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+- Each character gets one Real per boss per day, so the reminder now comes once per boss per day:
+  kill the same boss again the same day and it stays quiet.
+- That is kept for each character on its own. Another character of yours is still reminded.
+
 ## 0.2.3
 - Fixed: the reminder came late for a boss whose fight the game names differently from the boss
   (Kirtonos the Herald, whose fight is just "Kirtonos"): it only came up once the loot window was
