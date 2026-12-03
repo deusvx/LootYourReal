@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5
+- New: pick the reminder's sound. In /lyr, the button under "Sound when it comes up" goes to the
+  next sound with each click and plays it: Raid warning, Auction house opens, Auction house closes,
+  Gold coins, Coin purse, Quest complete.
+- Fixed: the once per boss per day list is now kept by the character itself, so two characters
+  whose names start the same no longer share one list.
+
 ## 0.2.4
 - Each character gets one Real per boss per day, so the reminder now comes once per boss per day:
   kill the same boss again the same day and it stays quiet.

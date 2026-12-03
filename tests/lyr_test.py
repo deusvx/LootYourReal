@@ -14,7 +14,7 @@ STANDARD_TEXT_FONT = "f"
 SlashCmdList = {}
 said, sounds = {}, 0
 function print(...) said[#said + 1] = table.concat({...}, " ") end
-function PlaySound() sounds = sounds + 1 end
+function PlaySound(id) sounds = sounds + 1 lastSound = id end
 local function obj()
   local o = {shown = true, scripts = {}, events = {}}
   return setmetatable(o, {__index = function(t, k)
@@ -221,6 +221,11 @@ A.frame.away.scripts.OnClick(A.frame.away) tick(0.5)
 player = "Tester" ev("ADDON_LOADED", "LootYourReal")
 ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "back on the first one: still done today")
 assert(LootYourRealDB.looted == nil and LootYourRealDB.chars["Tester-Realm"] and LootYourRealDB.chars["Alt-Realm"], "kept per character")
+-- where the game gives the character's own number, that is the key, and what was kept under the name moves to it
+function UnitGUID(u) if u == "player" then return "Player-1-" .. player end end
+ev("ADDON_LOADED", "LootYourReal")
+assert(LootYourRealDB.chars["Player-1-Tester"] and not LootYourRealDB.chars["Tester-Realm"], "moved to the character's number")
+ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(not A.frame.shown, "and still done today")
 -- after the daily reset it reminds again
 advance(3700)
 ev("ENCOUNTER_END", 280, "General Drakkisath", 1, 10, 1) tick(0.5) assert(A.frame.shown, "a new day: reminded again")
@@ -267,7 +272,20 @@ O.size.slider:SetValue(152) assert(LootYourRealDB.scale == 1.5 and A.frame.scale
 O.move.scripts.OnClick(O.move) assert(A.unlocked and O.move.text.text == "Lock it")
 A.frame.scripts.OnDragStop(A.frame) assert(LootYourRealDB.point[3] == 10)
 O.back.scripts.OnClick(O.back) assert(LootYourRealDB.point == nil, "back to the middle")
-assert(O.sound.mark.shown == false) O.sound.scripts.OnClick(O.sound) assert(LootYourRealDB.sound == true and O.sound.mark.shown == true)
+assert(O.sound.mark.shown == false and not O.tone.shown, "sound off: no choice of sound shown")
+O.sound.scripts.OnClick(O.sound) assert(LootYourRealDB.sound == true and O.sound.mark.shown == true and O.tone.shown)
+-- which sound: each click is the next one, played at once; the reminder then uses it
+assert(O.tone.text.text == "Sound: Raid warning  >", tostring(O.tone.text.text))
+local s1 = sounds
+O.tone.scripts.OnClick(O.tone)
+assert(LootYourRealDB.tone == "AUCTION" and sounds == s1 + 1 and lastSound == 5274 and O.tone.text.text == "Sound: Auction house opens  >")
+SlashCmdList.LOOTYOURREAL("test") assert(lastSound == 5274, "the reminder plays the chosen sound")
+SOUNDKIT = {LOOT_WINDOW_COIN_SOUND = 4242}
+LootYourRealDB.tone = "COINS" SlashCmdList.LOOTYOURREAL("test") assert(lastSound == 4242, "the game's own number for it wins")
+SOUNDKIT = nil
+for i = 1, 10 do O.tone.scripts.OnClick(O.tone) end assert(LootYourRealDB.tone, "it goes round")
+LootYourRealDB.tone = "GONE" SlashCmdList.LOOTYOURREAL("test") assert(lastSound == 8959, "an unknown choice is the raid warning")
+LootYourRealDB.tone = nil tick(7)
 SlashCmdList.LOOTYOURREAL("") tick(0.3)
 assert(not O.shown and not A.frame.shown and not A.unlocked, "closing the options: the reminder goes, locked")
 SlashCmdList.LOOTYOURREAL("options") assert(O.shown and O.size.value.text == "150%") O:Hide()

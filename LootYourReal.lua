@@ -272,9 +272,25 @@ function LYR.Refresh()
 	frame:Show()
 end
 
-local function Sound()
-	if not db.sound then return end
-	if type(PlaySound) == "function" then pcall(PlaySound, 8959, "Master") end -- (the raid warning)
+-- The sounds to choose from: the game's own, by its name for each where it has one, else by number.
+local SOUNDS = {
+	{key = "RAID",    name = "Raid warning",         kit = "RAID_WARNING",           id = 8959},
+	{key = "AUCTION", name = "Auction house opens",  kit = "AUCTION_WINDOW_OPEN",    id = 5274},
+	{key = "AUCTION2", name = "Auction house closes", kit = "AUCTION_WINDOW_CLOSE",  id = 5275},
+	{key = "COINS",   name = "Gold coins",           kit = "LOOT_WINDOW_COIN_SOUND", id = 120},
+	{key = "PURSE",   name = "Coin purse",           kit = "MONEY_FRAME_OPEN",       id = 891},
+	{key = "QUEST",   name = "Quest complete",       kit = "IG_QUEST_LIST_COMPLETE", id = 878},
+}
+LYR.SOUNDS = SOUNDS
+local function Tone()
+	for i, s in ipairs(SOUNDS) do if s.key == db.tone then return s, i end end
+	return SOUNDS[1], 1
+end
+local function Sound(always)
+	if not db.sound and not always then return end
+	local s = Tone()
+	local id = type(SOUNDKIT) == "table" and type(SOUNDKIT[s.kit]) == "number" and SOUNDKIT[s.kit] or s.id
+	if type(PlaySound) == "function" then pcall(PlaySound, id, "Master") end
 end
 
 ---------------------------------------------------------------------------
@@ -539,6 +555,14 @@ function handlers.ADDON_LOADED(name)
 			who = name .. "-" .. ((ok2 and type(realm) == "string" and not Hidden(realm)) and realm or "?")
 		end
 	end
+	-- (The character's own number where the game gives it: on Forever a name comes back as its first
+	-- word only and the realm empty, seen as "Tk-", which two of your characters could share. What
+	-- was kept under the name goes to the number, once.)
+	local ok3, guid = pcall(UnitGUID, "player")
+	if ok3 and type(guid) == "string" and not Hidden(guid) and guid ~= "" then
+		if not db.chars[guid] and db.chars[who] then db.chars[guid], db.chars[who] = db.chars[who], nil end
+		who = guid
+	end
 	db.chars[who] = db.chars[who] or db.looted or {}
 	db.looted = nil
 	looted = db.chars[who]
@@ -695,7 +719,7 @@ end
 
 local function BuildOptions()
 	local f = CreateFrame("Frame", "LootYourRealOptions", UIParent)
-	f:SetSize(274, 196)
+	f:SetSize(274, 224)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
 	f:SetFrameStrata("DIALOG")
 	f:SetMovable(true)
@@ -733,17 +757,30 @@ local function BuildOptions()
 	f.back = MakeButton(f, "Back to the middle", 122, function() db.point = nil Place() end)
 	f.back:SetPoint("LEFT", f.move, "RIGHT", 6, 0)
 
-	f.sound = MakeCheck(f, "Sound when it comes up", function() return db.sound end, function(v) db.sound = v and true or false end)
+	-- which sound: one button, each click is the next one and plays it (only there while the sound is on)
+	local function ToneLabel() f.tone.text:SetText("Sound: " .. Tone().name .. "  >") end
+	f.sound = MakeCheck(f, "Sound when it comes up", function() return db.sound end, function(v)
+		db.sound = v and true or false
+		f.tone:SetShown(db.sound)
+	end)
 	f.sound:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -120)
+	f.tone = MakeButton(f, "", 250, function()
+		local _, i = Tone()
+		db.tone = SOUNDS[i % #SOUNDS + 1].key
+		ToneLabel()
+		Sound(true)
+	end)
+	f.tone:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -146)
 
 	f.note = Words(f, 10, 0.62, 0.62, 0.68)
-	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -150)
+	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -178)
 	f.note:SetWidth(250)
 	f.note:SetJustifyH("LEFT")
 	f.note:SetText("Right-click the small line under the reminder to put it away for today. Shift + right-click: that boss never has a Real.")
 
 	f:SetScript("OnShow", function()
 		f.size.Refresh() f.sound.Refresh()
+		ToneLabel() f.tone:SetShown(db.sound and true or false)
 		f.move.text:SetText(LYR.unlocked and "Lock it" or "Move it")
 		LYR.optionsOpen = true
 		LYR.Refresh()
