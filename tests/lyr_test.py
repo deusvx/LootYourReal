@@ -286,6 +286,13 @@ SOUNDKIT = nil
 for i = 1, 10 do O.tone.scripts.OnClick(O.tone) end assert(LootYourRealDB.tone, "it goes round")
 LootYourRealDB.tone = "GONE" SlashCmdList.LOOTYOURREAL("test") assert(lastSound == 8959, "an unknown choice is the raid warning")
 LootYourRealDB.tone = nil tick(7)
+-- the bounce: off until ticked; then the coin leaves its place, and comes back when unticked
+assert(not LootYourRealDB.bounce and O.bounce.mark.shown == false and (A.lift or 0) == 0, "no bounce unless asked")
+O.bounce.scripts.OnClick(O.bounce) assert(LootYourRealDB.bounce == true and O.bounce.mark.shown == true)
+local top = 0 for i = 1, 20 do A.frame.scripts.OnUpdate(A.frame, 0.03) if A.lift > top then top = A.lift end assert(A.lift >= 0 and A.lift <= 22) end
+assert(top > 10, "the coin hops: " .. top)
+O.bounce.scripts.OnClick(O.bounce) A.frame.scripts.OnUpdate(A.frame, 0.03) assert(LootYourRealDB.bounce == false and A.lift == 0, "unticked: still again")
+SlashCmdList.LOOTYOURREAL("bounce") assert(LootYourRealDB.bounce == true) SlashCmdList.LOOTYOURREAL("bounce") assert(LootYourRealDB.bounce == false)
 SlashCmdList.LOOTYOURREAL("") tick(0.3)
 assert(not O.shown and not A.frame.shown and not A.unlocked, "closing the options: the reminder goes, locked")
 SlashCmdList.LOOTYOURREAL("options") assert(O.shown and O.size.value.text == "150%") O:Hide()

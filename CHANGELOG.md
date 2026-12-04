@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+- New: the coin can bounce. Tick "Bounce the coin" in /lyr (or type /lyr bounce). Off unless you
+  turn it on.
+
 ## 0.2.5
 - New: pick the reminder's sound. In /lyr, the button under "Sound when it comes up" goes to the
   next sound with each click and plays it: Raid warning, Auction house opens, Auction house closes,

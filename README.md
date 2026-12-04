@@ -27,10 +27,11 @@ also send it away yourself:
 - **shift + right-click** it to never be reminded about that boss again.
 
 ## Commands
-- `/lyr` opens the options: size, position, sound and which sound.
+- `/lyr` opens the options: size, position, bounce, sound and which sound.
 - `/lyr test` shows the reminder for a few seconds.
 - `/lyr move` unlocks it to drag; again to lock.
 - `/lyr sound` turns the sound on or off.
+- `/lyr bounce` makes the coin bounce, or stops it.
 - `/lyr reset` puts it back in the middle and forgets the bosses you skipped.
 
 ## Install

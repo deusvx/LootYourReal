@@ -11,6 +11,7 @@
 --   /lyr test                  show the reminder for a few seconds
 --   /lyr move                  unlock to drag it, again to lock it
 --   /lyr sound                 its sound on or off
+--   /lyr bounce                the coin bounces, or stays still
 --   /lyr reset                 back to the middle; forget the bosses you told it to skip
 
 local ADDON = ...
@@ -60,6 +61,7 @@ local LEARN_WITHIN = 600
 local ICON = "Interface\\Icons\\INV_Misc_Coin_17"
 local GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
 local SIZE = 64
+local BOUNCE = 22 -- how high the coin hops
 local LOG_MAX = 200
 local RECOUNT_AFTER = 0.3
 
@@ -241,6 +243,13 @@ frame:SetScript("OnUpdate", function(self, elapsed)
 	local grow = SIZE * (2.0 + 0.25 * wave)
 	self.glow:SetSize(grow, grow)
 	self.title:SetAlpha(0.75 + 0.25 * wave)
+	-- the bounce (an option): the coin hops up and falls back, the glow with it
+	local lift = (db and db.bounce) and BOUNCE * math.abs(math.sin(phase * 5.5)) or 0
+	if lift ~= LYR.lift then
+		LYR.lift = lift
+		self.icon:SetPoint("TOP", self, "TOP", 0, lift)
+		self.glow:SetPoint("CENTER", self, "TOP", 0, lift - SIZE / 2)
+	end
 	if testUntil and GetTime() >= testUntil then
 		testUntil = nil
 		LYR.Refresh()
@@ -719,7 +728,7 @@ end
 
 local function BuildOptions()
 	local f = CreateFrame("Frame", "LootYourRealOptions", UIParent)
-	f:SetSize(274, 224)
+	f:SetSize(274, 248)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
 	f:SetFrameStrata("DIALOG")
 	f:SetMovable(true)
@@ -763,23 +772,25 @@ local function BuildOptions()
 		db.sound = v and true or false
 		f.tone:SetShown(db.sound)
 	end)
-	f.sound:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -120)
+	f.sound:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -144)
+	f.bounce = MakeCheck(f, "Bounce the coin", function() return db.bounce end, function(v) db.bounce = v and true or false end)
+	f.bounce:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -120)
 	f.tone = MakeButton(f, "", 250, function()
 		local _, i = Tone()
 		db.tone = SOUNDS[i % #SOUNDS + 1].key
 		ToneLabel()
 		Sound(true)
 	end)
-	f.tone:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -146)
+	f.tone:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -170)
 
 	f.note = Words(f, 10, 0.62, 0.62, 0.68)
-	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -178)
+	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -202)
 	f.note:SetWidth(250)
 	f.note:SetJustifyH("LEFT")
 	f.note:SetText("Right-click the small line under the reminder to put it away for today. Shift + right-click: that boss never has a Real.")
 
 	f:SetScript("OnShow", function()
-		f.size.Refresh() f.sound.Refresh()
+		f.size.Refresh() f.sound.Refresh() f.bounce.Refresh()
 		ToneLabel() f.tone:SetShown(db.sound and true or false)
 		f.move.text:SetText(LYR.unlocked and "Lock it" or "Move it")
 		LYR.optionsOpen = true
@@ -820,6 +831,9 @@ SlashCmdList["LOOTYOURREAL"] = function(msg)
 	elseif msg == "sound" then
 		db.sound = not db.sound
 		Say("sound " .. (db.sound and "on." or "off."))
+	elseif msg == "bounce" then
+		db.bounce = not db.bounce
+		Say("bounce " .. (db.bounce and "on." or "off."))
 	elseif msg == "reset" then
 		db.point = nil
 		for k in pairs(db.skip) do db.skip[k] = nil end
@@ -827,7 +841,7 @@ SlashCmdList["LOOTYOURREAL"] = function(msg)
 		Say("back in the middle, and no boss is skipped any more.")
 	else
 		local n = Count()
-		Say((n and ("you carry " .. n .. " Reals. ") or "") .. "/lyr for the options, /lyr test, /lyr move, /lyr sound, /lyr reset.")
+		Say((n and ("you carry " .. n .. " Reals. ") or "") .. "/lyr for the options, /lyr test, /lyr move, /lyr sound, /lyr bounce, /lyr reset.")
 	end
 end
 
