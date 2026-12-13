@@ -12,6 +12,7 @@
 --   /lyr move                  unlock to drag it, again to lock it
 --   /lyr sound                 its sound on or off
 --   /lyr bounce                the coin bounces, or stays still
+--   /lyr stone                 the automatic yes for Corruptor's Scourgestones, on or off
 --   /lyr reset                 back to the middle; forget the bosses you told it to skip
 
 local ADDON = ...
@@ -20,6 +21,7 @@ LootYourReal = LYR
 
 local REAL_ITEM = 226404 -- Tarnished Undermine Real
 local REAL_NAME = "Tarnished Undermine Real"
+local STONE_ITEM = 12843 -- Corruptor's Scourgestone
 -- the dungeons, by the game's number for each; the two new ones by name (their numbers are learned)
 local DUNGEONS = {[230] = true, [229] = true, [429] = true, [289] = true, [329] = true, [109] = true, [2974] = true, [3001] = true}
 local DUNGEON_NAMES = {["Shaper's Terrace"] = true, ["The Shaper's Terrace"] = true, ["Blackmaw Hold"] = true}
@@ -580,6 +582,7 @@ function handlers.ADDON_LOADED(name)
 	db.extra = db.extra or {}       -- boss name -> true: not on the list, but it gave a Real
 	db.dungeons = db.dungeons or {} -- dungeons where a Real was looted
 	if db.sound == nil then db.sound = true end
+	if db.stone == nil then db.stone = true end
 	LYR.db = db
 	Place()
 	ApplyLook()
@@ -628,6 +631,20 @@ function handlers.CURRENCY_DISPLAY_UPDATE(id, _, change)
 		Looted("currency +" .. change)
 	end
 	RecountSoon()
+end
+
+-- "Are you sure?" after you roll Need or Greed on a Corruptor's Scourgestone: answered yes (an option).
+-- It never rolls for you, and every other item still asks.
+function handlers.CONFIRM_LOOT_ROLL(rollID, rollType)
+	if not db or not db.stone or Hidden(rollID) or Hidden(rollType) then return end
+	local link = GetLootRollItemLink(rollID)
+	if type(link) ~= "string" or Hidden(link) then return end
+	if tonumber(link:match("item:(%d+)")) ~= STONE_ITEM then return end
+	ConfirmLootRoll(rollID, rollType)
+	-- only this roll's question is closed, whether the game put it up before or after this
+	StaticPopup_Hide("CONFIRM_LOOT_ROLL", rollID)
+	C_Timer.After(0, function() StaticPopup_Hide("CONFIRM_LOOT_ROLL", rollID) end)
+	Log("said yes to the roll on a Corruptor's Scourgestone")
 end
 
 events:SetScript("OnEvent", function(_, event, ...)
@@ -728,7 +745,7 @@ end
 
 local function BuildOptions()
 	local f = CreateFrame("Frame", "LootYourRealOptions", UIParent)
-	f:SetSize(274, 248)
+	f:SetSize(274, 324)
 	f:SetPoint("CENTER", UIParent, "CENTER", 0, -160)
 	f:SetFrameStrata("DIALOG")
 	f:SetMovable(true)
@@ -789,8 +806,24 @@ local function BuildOptions()
 	f.note:SetJustifyH("LEFT")
 	f.note:SetText("Right-click the small line under the reminder to put it away for today. Shift + right-click: that boss never has a Real.")
 
+	-- its own part of the window: loot rolls
+	f.line = f:CreateTexture(nil, "ARTWORK")
+	f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -248)
+	f.line:SetSize(250, 1)
+	f.line:SetColorTexture(0.3, 0.3, 0.36, 1)
+	f.rolls = Words(f, 12, 1, 0.82, 0)
+	f.rolls:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -256)
+	f.rolls:SetText("Loot rolls")
+	f.stone = MakeCheck(f, "Auto-yes: Corruptor's Scourgestone", function() return db.stone end, function(v) db.stone = v and true or false end)
+	f.stone:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -272)
+	f.stoneNote = Words(f, 10, 0.62, 0.62, 0.68)
+	f.stoneNote:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -296)
+	f.stoneNote:SetWidth(250)
+	f.stoneNote:SetJustifyH("LEFT")
+	f.stoneNote:SetText("Skips \"are you sure\" after you pick Need or Greed. You still roll yourself.")
+
 	f:SetScript("OnShow", function()
-		f.size.Refresh() f.sound.Refresh() f.bounce.Refresh()
+		f.size.Refresh() f.sound.Refresh() f.bounce.Refresh() f.stone.Refresh()
 		ToneLabel() f.tone:SetShown(db.sound and true or false)
 		f.move.text:SetText(LYR.unlocked and "Lock it" or "Move it")
 		LYR.optionsOpen = true
@@ -834,6 +867,10 @@ SlashCmdList["LOOTYOURREAL"] = function(msg)
 	elseif msg == "bounce" then
 		db.bounce = not db.bounce
 		Say("bounce " .. (db.bounce and "on." or "off."))
+	elseif msg == "stone" then
+		db.stone = not db.stone
+		if options and options:IsShown() then options.stone.Refresh() end
+		Say("automatic yes for Corruptor's Scourgestones " .. (db.stone and "on." or "off."))
 	elseif msg == "reset" then
 		db.point = nil
 		for k in pairs(db.skip) do db.skip[k] = nil end
@@ -841,7 +878,7 @@ SlashCmdList["LOOTYOURREAL"] = function(msg)
 		Say("back in the middle, and no boss is skipped any more.")
 	else
 		local n = Count()
-		Say((n and ("you carry " .. n .. " Reals. ") or "") .. "/lyr for the options, /lyr test, /lyr move, /lyr sound, /lyr bounce, /lyr reset.")
+		Say((n and ("you carry " .. n .. " Reals. ") or "") .. "/lyr for the options, /lyr test, /lyr move, /lyr sound, /lyr bounce, /lyr stone, /lyr reset.")
 	end
 end
 

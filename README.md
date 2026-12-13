@@ -32,6 +32,7 @@ also send it away yourself:
 - `/lyr move` unlocks it to drag; again to lock.
 - `/lyr sound` turns the sound on or off.
 - `/lyr bounce` makes the coin bounce, or stops it.
+- `/lyr stone` turns the automatic yes for Corruptor's Scourgestone rolls on or off.
 - `/lyr reset` puts it back in the middle and forgets the bosses you skipped.
 
 ## Install

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+- New: after you roll Need or Greed on a Corruptor's Scourgestone, the "are you sure" question is
+  answered yes for you. Only that item; everything else still asks, and it never rolls for you. On
+  unless you turn it off under "Loot rolls" in /lyr (or type /lyr stone).
+
 ## 0.2.6
 - New: the coin can bounce. Tick "Bounce the coin" in /lyr (or type /lyr bounce). Off unless you
   turn it on.

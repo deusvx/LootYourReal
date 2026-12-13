@@ -296,6 +296,21 @@ SlashCmdList.LOOTYOURREAL("bounce") assert(LootYourRealDB.bounce == true) SlashC
 SlashCmdList.LOOTYOURREAL("") tick(0.3)
 assert(not O.shown and not A.frame.shown and not A.unlocked, "closing the options: the reminder goes, locked")
 SlashCmdList.LOOTYOURREAL("options") assert(O.shown and O.size.value.text == "150%") O:Hide()
+-- the automatic yes: only for a Corruptor's Scourgestone, only while it is on
+local rolls = {[1] = "|Hitem:12843::|h[Corruptor's Scourgestone]|h", [2] = "|Hitem:12840::|h[Minion's Scourgestone]|h", [3] = "|Hitem:128430::|h[x]|h"}
+local yes, closed = {}, {}
+function GetLootRollItemLink(id) return rolls[id] end
+function ConfirmLootRoll(id, kind) yes[#yes + 1] = id .. ":" .. kind end
+function StaticPopup_Hide(which, id) closed[#closed + 1] = which .. ":" .. tostring(id) end
+C_Timer = {After = function(_, fn) fn() end}
+assert(LootYourRealDB.stone == true, "on unless turned off")
+ev("CONFIRM_LOOT_ROLL", 1, 1) ev("CONFIRM_LOOT_ROLL", 1, 2)
+for _, id in ipairs({2, 3, 9, SECRET}) do ev("CONFIRM_LOOT_ROLL", id, 1) end
+assert(table.concat(yes, ",") == "1:1,1:2", "only the stone: " .. table.concat(yes, ","))
+for _, c in ipairs(closed) do assert(c == "CONFIRM_LOOT_ROLL:1", c) end
+O:Show() assert(O.stone.mark.shown == true) O.stone.scripts.OnClick(O.stone) assert(LootYourRealDB.stone == false and O.stone.mark.shown == false)
+ev("CONFIRM_LOOT_ROLL", 1, 1) assert(#yes == 2, "off: the game asks")
+SlashCmdList.LOOTYOURREAL("stone") assert(LootYourRealDB.stone == true and O.stone.mark.shown == true) O:Hide()
 for _, l in ipairs(A.db.log) do io.write(l, "\n") end
 io.write("LYR OK\n")
 ''')
